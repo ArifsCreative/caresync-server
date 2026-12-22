@@ -1,0 +1,26 @@
+import request from "supertest";
+import { describe, expect, it } from "vitest";
+import app from "../src/app.js";
+import { explainConnectionError } from "../src/config/database.js";
+
+describe("GET /api/health", () => {
+  it("answers 503 instead of crashing when the database is unreachable", async () => {
+    const res = await request(app).get("/api/health");
+    expect(res.status).toBe(503);
+    expect(res.body.data).toEqual({ api: "up", database: "down" });
+  });
+});
+
+describe("explainConnectionError", () => {
+  it.each([
+    ["bad auth : authentication failed", /username or password/],
+    ["querySrv ENOTFOUND _mongodb._tcp.cluster0.example.mongodb.net", /address/],
+    ["Could not connect to any servers. One common reason is that your IP isn't whitelisted", /IP address/],
+  ])("explains %s", (message, expected) => {
+    expect(explainConnectionError(new Error(message))).toMatch(expected);
+  });
+
+  it("never repeats the original message", () => {
+    expect(explainConnectionError(new Error("odd failure at user:secret@host"))).not.toContain("secret");
+  });
+});

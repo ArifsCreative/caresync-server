@@ -2,6 +2,7 @@ import cookieParser from "cookie-parser";
 import express from "express";
 import helmet from "helmet";
 import { errorHandler, notFound } from "./middleware/error-handler.js";
+import { healthRouter } from "./modules/health/health.route.js";
 
 const app = express();
 
@@ -12,6 +13,8 @@ app.use(cookieParser());
 app.get("/", (_req, res) => {
   res.json({ success: true, message: "CareSync API is running." });
 });
+
+app.use("/api/health", healthRouter);
 
 app.use(notFound);
 app.use(errorHandler);
