@@ -52,6 +52,15 @@ describe("error responses", () => {
     expect(res.body.errors).toEqual([{ field: "email", message: "Enter a valid email." }]);
   });
 
+  it("answers 503 when the database connection drops", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = new mongoose.mongo.MongoNetworkError("connect ECONNREFUSED 10.0.0.1:27017");
+    const res = await request(appThatThrows(error)).get("/");
+    expect(res.status).toBe(503);
+    expect(res.body.message).toBe("The service is busy right now. Please try again in a minute.");
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("MongoDB is not answering."));
+  });
+
   it("answers 409 for a duplicate record", async () => {
     const error = new mongoose.mongo.MongoServerError({ message: "E11000 duplicate key", code: 11000 });
     const res = await request(appThatThrows(error)).get("/");

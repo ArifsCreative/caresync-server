@@ -1,12 +1,24 @@
 import type { ErrorRequestHandler, RequestHandler } from "express";
 import mongoose from "mongoose";
 import { ZodError } from "zod";
+import { explainConnectionError } from "../config/database.js";
 import { AppError } from "../utils/app-error.js";
 
 interface ErrorBody {
   success: false;
   message: string;
   errors?: { field: string; message: string }[];
+}
+
+/** True when the database could not be reached, for example because the connection dropped. */
+function isDatabaseOffline(error: unknown): boolean {
+  return (
+    error instanceof mongoose.Error.MongooseServerSelectionError ||
+    error instanceof mongoose.mongo.MongoServerSelectionError ||
+    error instanceof mongoose.mongo.MongoNetworkError ||
+    error instanceof mongoose.mongo.MongoNotConnectedError ||
+    error instanceof mongoose.mongo.MongoTopologyClosedError
+  );
 }
 
 export const notFound: RequestHandler = (req, _res, next) => {
@@ -37,6 +49,13 @@ function describe(error: unknown): { status: number; body: ErrorBody } {
     return { status: 409, body: { success: false, message: "This record already exists." } };
   }
 
+  if (isDatabaseOffline(error)) {
+    return {
+      status: 503,
+      body: { success: false, message: "The service is busy right now. Please try again in a minute." },
+    };
+  }
+
   // Errors raised by express.json()
   if (error instanceof Error && "type" in error) {
     if (error.type === "entity.parse.failed") {
@@ -55,6 +74,7 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
 
   const { status, body } = describe(error);
   // Unexpected details stay in the server log and are never sent to the browser.
-  if (status >= 500 && !(error instanceof AppError)) console.error(error);
+  if (isDatabaseOffline(error)) console.error(`MongoDB is not answering. ${explainConnectionError(error)}`);
+  else if (status >= 500 && !(error instanceof AppError)) console.error(error);
   res.status(status).json(body);
 };
