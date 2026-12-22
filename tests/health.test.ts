@@ -15,6 +15,7 @@ describe("explainConnectionError", () => {
   it.each([
     ["bad auth : authentication failed", /username or password/],
     ["querySrv ENOTFOUND _mongodb._tcp.cluster0.example.mongodb.net", /address/],
+    ["querySrv ECONNREFUSED _mongodb._tcp.cluster0.example.mongodb.net", /turn off the SRV/],
     ["Could not connect to any servers. One common reason is that your IP isn't whitelisted", /IP address/],
   ])("explains %s", (message, expected) => {
     expect(explainConnectionError(new Error(message))).toMatch(expected);
