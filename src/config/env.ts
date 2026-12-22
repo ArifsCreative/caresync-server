@@ -28,7 +28,7 @@ export function parseEnv(source: NodeJS.ProcessEnv): Env {
   if (result.success) return result.data;
 
   const problems = result.error.issues.map((issue) => `  - ${issue.path.join(".")} ${issue.message}`);
-  throw new Error(`Some settings are missing or wrong. Check your .env file:\n${problems.join("\n")}`);
+  throw new Error(`Some settings are missing or wrong. Check .env, or Environment Variables on Vercel:\n${problems.join("\n")}`);
 }
 
 // Locally the settings come from .env. On Vercel they are already in process.env.
