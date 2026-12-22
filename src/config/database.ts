@@ -34,7 +34,7 @@ export function explainConnectionError(error: unknown): string {
   if (/bad auth|authentication failed/i.test(message)) {
     return "The database username or password in MONGODB_URI is wrong. Use the database user, not your Atlas login.";
   }
-  if (/querySrv (ECONNREFUSED|ETIMEOUT|ESERVFAIL)/i.test(message)) {
+  if (/query(Srv|Txt) (ECONNREFUSED|ETIMEOUT|ESERVFAIL)/i.test(message)) {
     return "Your internet provider could not look up the cluster. In Atlas, open Connect > Drivers, turn off the SRV Connection String toggle and use that string.";
   }
   if (/ENOTFOUND|querySrv|EBADNAME/i.test(message)) {
