@@ -33,7 +33,9 @@ describe("error responses", () => {
   });
 
   it("rejects a body that is too large", async () => {
-    const res = await request(app).post("/").send({ text: "x".repeat(200_000) });
+    const res = await request(app)
+      .post("/")
+      .send({ text: "x".repeat(200_000) });
     expect(res.status).toBe(413);
   });
 

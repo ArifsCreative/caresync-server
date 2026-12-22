@@ -41,7 +41,9 @@ describeWithDatabase("accounts", () => {
     const [a, b] = [newPerson(), newPerson()];
     await register(a);
     await register(b);
-    const users = await UserModel.find({ email: mongoose.trusted({ $in: [a.email, b.email] }) }).select("+passwordHash");
+    const users = await UserModel.find({ email: mongoose.trusted({ $in: [a.email, b.email] }) }).select(
+      "+passwordHash",
+    );
     expect(users[0]?.passwordHash).toMatch(/^scrypt\$/);
     expect(users[0]?.passwordHash).not.toBe(users[1]?.passwordHash);
   });

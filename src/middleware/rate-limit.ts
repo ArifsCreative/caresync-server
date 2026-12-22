@@ -44,7 +44,10 @@ export async function consumeRateLimit(limit: Limit): Promise<void> {
 
   if (record && record.count > limit.max) {
     const minutes = Math.ceil((windowMs - (now % windowMs)) / 60_000);
-    throw new AppError(429, `Too many attempts. Please try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`);
+    throw new AppError(
+      429,
+      `Too many attempts. Please try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
+    );
   }
 }
 

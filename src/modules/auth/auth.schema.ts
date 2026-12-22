@@ -1,8 +1,17 @@
 import { z } from "zod";
 
-export const nameSchema = z.string("Enter your name.").trim().min(2, "Enter your name.").max(80, "Use 80 characters or fewer.");
+export const nameSchema = z
+  .string("Enter your name.")
+  .trim()
+  .min(2, "Enter your name.")
+  .max(80, "Use 80 characters or fewer.");
 
-export const emailSchema = z.string("Enter your email.").trim().toLowerCase().max(254).pipe(z.email("Enter a valid email address."));
+export const emailSchema = z
+  .string("Enter your email.")
+  .trim()
+  .toLowerCase()
+  .max(254)
+  .pipe(z.email("Enter a valid email address."));
 
 export const passwordSchema = z
   .string("Enter a password.")

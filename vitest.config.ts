@@ -13,6 +13,8 @@ export default defineConfig({
       MONGODB_URI: process.env.TEST_MONGODB_URI ?? "mongodb://127.0.0.1:9/",
       MONGODB_DB: "caresync_test",
       JWT_SECRET: "only-for-tests-only-for-tests-only-for-tests",
+      GOOGLE_CLIENT_ID: "test-client",
+      GOOGLE_CLIENT_SECRET: "test-secret",
     },
   },
 });
