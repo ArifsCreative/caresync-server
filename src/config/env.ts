@@ -10,13 +10,16 @@ const envSchema = z.object({
     .regex(/^mongodb(\+srv)?:\/\//, "must start with mongodb+srv:// or mongodb://")
     .refine((uri) => !/[<>]/.test(uri), "still contains < or >. Replace <db_password> with your real password"),
   MONGODB_DB: z.string().min(1).default("caresync"),
+  JWT_SECRET: z.string("is missing. Run: npm run env:update").min(32, "is too short. Run: npm run env:update"),
 });
 
 export type Env = z.infer<typeof envSchema>;
 
 /** Checks the settings and reports every problem by name, without printing any value. */
 export function parseEnv(source: NodeJS.ProcessEnv): Env {
-  const result = envSchema.safeParse(source);
+  // A line such as "JWT_SECRET=" with nothing after it counts as missing.
+  const filled = Object.fromEntries(Object.entries(source).filter(([, value]) => value !== ""));
+  const result = envSchema.safeParse(filled);
   if (result.success) return result.data;
 
   const problems = result.error.issues.map((issue) => `  - ${issue.path.join(".")} ${issue.message}`);

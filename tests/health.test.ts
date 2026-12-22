@@ -1,7 +1,12 @@
 import request from "supertest";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import app from "../src/app.js";
 import { explainConnectionError } from "../src/config/database.js";
+
+vi.mock("../src/config/database.js", async (importActual) => ({
+  ...(await importActual<typeof import("../src/config/database.js")>()),
+  connectDatabase: () => Promise.reject(new Error("offline")),
+}));
 
 describe("GET /api/health", () => {
   it("answers 503 instead of crashing when the database is unreachable", async () => {
@@ -24,5 +29,13 @@ describe("explainConnectionError", () => {
 
   it("never repeats the original message", () => {
     expect(explainConnectionError(new Error("odd failure at user:secret@host"))).not.toContain("secret");
+  });
+});
+
+describe("routes that need the database", () => {
+  it("answer 503 with a clear message while it is offline", async () => {
+    const res = await request(app).get("/api/auth/session");
+    expect(res.status).toBe(503);
+    expect(res.body.message).toMatch(/try again/);
   });
 });

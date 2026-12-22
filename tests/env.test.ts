@@ -4,6 +4,7 @@ import { parseEnv } from "../src/config/env.js";
 const valid = {
   CLIENT_ORIGIN: "http://localhost:3000",
   MONGODB_URI: "mongodb+srv://user:secret-pass@cluster0.example.mongodb.net/",
+  JWT_SECRET: "x".repeat(32),
 };
 
 describe("parseEnv", () => {
@@ -12,7 +13,7 @@ describe("parseEnv", () => {
   });
 
   it("names every missing setting", () => {
-    expect(() => parseEnv({})).toThrow(/CLIENT_ORIGIN[\s\S]*MONGODB_URI/);
+    expect(() => parseEnv({})).toThrow(/CLIENT_ORIGIN[\s\S]*MONGODB_URI[\s\S]*JWT_SECRET/);
   });
 
   it("catches a password placeholder that was not replaced", () => {
