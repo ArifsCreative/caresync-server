@@ -4,6 +4,7 @@ import helmet from "helmet";
 import { checkOrigin } from "./middleware/check-origin.js";
 import { errorHandler, notFound } from "./middleware/error-handler.js";
 import { requireDatabase } from "./middleware/require-database.js";
+import { adminRouter } from "./modules/admin/admin.route.js";
 import { authRouter } from "./modules/auth/auth.route.js";
 import { healthRouter } from "./modules/health/health.route.js";
 
@@ -29,6 +30,7 @@ app.use("/api", (_req, res, next) => {
   next();
 });
 app.use("/api/auth", requireDatabase, authRouter);
+app.use("/api/admin", requireDatabase, adminRouter);
 
 app.use(notFound);
 app.use(errorHandler);
