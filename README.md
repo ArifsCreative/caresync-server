@@ -19,6 +19,7 @@ Never commit `.env`. Git already ignores it.
 | `npm run dev` | Starts the API and restarts it when a file changes |
 | `npm run env:update` | Creates `.env`, or adds settings that are new. It keeps every value you filled in |
 | `npm run seed:admin` | Creates the admin account, or resets its password |
+| `npm run seed:demo` | Adds the demo departments, clinics, doctors, reviews and 60 days of open slots. Safe to run again |
 | `npm run typecheck` | Checks the TypeScript types |
 | `npm run lint` | Checks code quality |
 | `npm test` | Runs the tests. Set `TEST_MONGODB_URI` to include the database tests |

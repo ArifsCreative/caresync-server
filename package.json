@@ -15,7 +15,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "env:update": "node scripts/update-env.mjs",
-    "seed:admin": "tsx src/scripts/seed-admin.ts"
+    "seed:admin": "tsx src/scripts/seed-admin.ts",
+    "seed:demo": "tsx src/scripts/seed-demo.ts"
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",
