@@ -34,7 +34,7 @@ function toRow(doctor: ReviewedDoctor) {
     registrationNumber: doctor.registrationNumber,
     status: doctor.status,
     verified: doctor.verified,
-    submittedAt: doctor.submittedAt,
+    submittedAt: doctor.submittedAt ?? doctor.createdAt,
   };
 }
 
@@ -98,7 +98,14 @@ export async function decide(id: string, input: DecisionInput): Promise<string> 
 
   // The time of the application is part of the filter, so nobody approves a version they have not seen.
   const doctor = await DoctorModel.findOneAndUpdate(
-    { _id, status: mongoose.trusted({ $ne: status }), submittedAt: input.submittedAt },
+    {
+      _id,
+      status: mongoose.trusted({ $ne: status }),
+      $or: [
+        { submittedAt: input.submittedAt },
+        { submittedAt: mongoose.trusted({ $exists: false }), createdAt: input.submittedAt },
+      ],
+    },
     update,
     { returnDocument: "after", runValidators: true },
   );

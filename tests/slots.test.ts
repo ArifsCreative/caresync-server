@@ -141,6 +141,16 @@ describeWithDatabase("doctor applications and slots", () => {
     expect((await request(app).get("/api/doctors?verified=true")).body.data.total).toBe(0);
   });
 
+  it("handles a doctor saved before applications had a date", async () => {
+    await DoctorModel.collection.updateOne({ slug: "dr-karim-ali" }, { $unset: { submittedAt: "" } });
+    const row = (await call("get", "/admin/doctors?status=approved", cookies.admin)).body.data.doctors[0];
+    expect(Number.isNaN(Date.parse(row.submittedAt))).toBe(false);
+    const send = (body: object) =>
+      call("patch", `/admin/doctors/${row.id}/decision`, cookies.admin).send({ submittedAt: row.submittedAt, ...body });
+    expect((await send({ decision: "reject", reason: "Checking an old record." })).status).toBe(200);
+    expect((await send({ decision: "approve" })).status).toBe(200);
+  });
+
   it("adds a slot with the doctor and clinic taken from the login", async () => {
     const res = await call("post", "/slots", cookies.karim).send(slot({ doctor: "x", doctorName: "Someone else" }));
     expect(res.status).toBe(201);

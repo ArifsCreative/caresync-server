@@ -33,7 +33,7 @@ export async function getApplication(user: UserDocument) {
     status: doctor.status,
     verified: doctor.verified,
     rejectionReason: doctor.rejectionReason ?? null,
-    submittedAt: doctor.submittedAt,
+    submittedAt: doctor.submittedAt ?? doctor.createdAt,
     slug: doctor.slug,
     name: doctor.name,
     department: { slug: doctor.department.slug, name: doctor.department.name },

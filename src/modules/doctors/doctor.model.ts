@@ -27,7 +27,9 @@ export interface Doctor {
   verified: boolean;
   /** Why an admin said no. Shown to the doctor only. */
   rejectionReason?: string;
-  submittedAt: Date;
+  /** Missing on the first demo doctors, which were saved before applications existed. */
+  submittedAt?: Date;
+  createdAt: Date;
 }
 
 const doctorSchema = new mongoose.Schema<Doctor>(
