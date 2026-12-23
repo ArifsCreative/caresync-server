@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import { AppError } from "../../utils/app-error.js";
 import { addDays, dhakaDate, dhakaTime, fromDhaka } from "../../utils/dhaka-time.js";
 import { DoctorModel } from "../doctors/doctor.model.js";
-import { listTicks, type Slot, SlotModel } from "./slot.model.js";
+import { freeFilter, isFree, listTicks, type Slot, SlotModel } from "./slot.model.js";
 import type { CreateSlotsInput, EditSlotInput } from "./slot.schema.js";
 import { DAYS_AHEAD } from "./slot.service.js";
 
@@ -54,7 +54,7 @@ export async function listOwnSlots(user: Id, from = dhakaDate(new Date())) {
     end: dhakaTime(slot.endsAt),
     mode: slot.mode,
     fee: slot.fee,
-    status: slot.status,
+    status: isFree(slot, now) ? "open" : slot.status,
     past: slot.startsAt <= now,
   }));
 }
@@ -106,8 +106,12 @@ export async function editSlot(user: Id, slotId: string, input: EditSlotInput): 
   try {
     // The filter also checks the owner and that nobody has booked the slot in the meantime.
     const { matchedCount } = await SlotModel.updateOne(
-      { _id, doctor: doctor._id, status: "open" },
-      { startsAt, endsAt, ticks: listTicks(startsAt, endsAt), mode: input.mode, fee: input.fee },
+      { _id, doctor: doctor._id, ...freeFilter() },
+      {
+        $set: { startsAt, endsAt, ticks: listTicks(startsAt, endsAt), mode: input.mode, fee: input.fee, status: "open" },
+        // Forgets a patient whose hold ran out, because they agreed to the old time and fee.
+        $unset: { heldUntil: 1, appointment: 1 },
+      },
       { runValidators: true },
     );
     if (matchedCount === 0) await explainMissing(doctor._id, _id);
@@ -120,14 +124,14 @@ export async function editSlot(user: Id, slotId: string, input: EditSlotInput): 
 export async function removeSlot(user: Id, slotId: string): Promise<void> {
   const doctor = await findOwnDoctor(user);
   const _id = toSlotId(slotId);
-  const { deletedCount } = await SlotModel.deleteOne({ _id, doctor: doctor._id, status: "open" });
+  const { deletedCount } = await SlotModel.deleteOne({ _id, doctor: doctor._id, ...freeFilter() });
   if (deletedCount === 0) await explainMissing(doctor._id, _id);
 }
 
 async function explainMissing(doctor: Id, _id: Id): Promise<never> {
   // Another doctor's slot gets the same answer as one that does not exist.
   if (await SlotModel.exists({ _id, doctor })) {
-    throw new AppError(409, "A patient has booked this slot, so it cannot change.");
+    throw new AppError(409, "A patient has booked this slot or is paying for it, so it cannot change.");
   }
   throw new AppError(404, "We could not find this slot.");
 }

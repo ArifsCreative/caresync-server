@@ -1,11 +1,11 @@
 import type mongoose from "mongoose";
 import { addDays, DHAKA_OFFSET, dhakaDate, dhakaTime, fromDhaka } from "../../utils/dhaka-time.js";
-import { SlotModel, type Slot } from "./slot.model.js";
+import { isFree, SlotModel, type Slot } from "./slot.model.js";
 
 /** How many days ahead the public pages look. */
 export const DAYS_AHEAD = 7;
 
-type StoredSlot = Pick<Slot, "startsAt" | "endsAt" | "mode" | "fee" | "status"> & { _id: mongoose.Types.ObjectId };
+type StoredSlot = Pick<Slot, "startsAt" | "endsAt" | "mode" | "fee" | "status" | "heldUntil"> & { _id: mongoose.Types.ObjectId };
 
 interface StoredDay {
   _id: { doctor: mongoose.Types.ObjectId; date: string };
@@ -38,7 +38,15 @@ export async function getComingDays(doctorIds: mongoose.Types.ObjectId[]): Promi
           date: { $dateToString: { date: "$startsAt", format: "%Y-%m-%d", timezone: DHAKA_OFFSET } },
         },
         slots: {
-          $push: { _id: "$_id", startsAt: "$startsAt", endsAt: "$endsAt", mode: "$mode", fee: "$fee", status: "$status" },
+          $push: {
+            _id: "$_id",
+            startsAt: "$startsAt",
+            endsAt: "$endsAt",
+            mode: "$mode",
+            fee: "$fee",
+            status: "$status",
+            heldUntil: "$heldUntil",
+          },
         },
       },
     },
@@ -56,7 +64,7 @@ export async function getComingDays(doctorIds: mongoose.Types.ObjectId[]): Promi
         end: dhakaTime(slot.endsAt),
         mode: slot.mode,
         fee: slot.fee,
-        open: slot.status === "open" && slot.startsAt > now,
+        open: isFree(slot, now) && slot.startsAt > now,
       })),
     };
     days.set(key, [...(days.get(key) ?? []), day]);
