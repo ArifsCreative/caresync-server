@@ -6,7 +6,11 @@ import { errorHandler, notFound } from "./middleware/error-handler.js";
 import { requireDatabase } from "./middleware/require-database.js";
 import { adminRouter } from "./modules/admin/admin.route.js";
 import { authRouter } from "./modules/auth/auth.route.js";
+import { clinicRouter } from "./modules/clinics/clinic.route.js";
+import { departmentRouter } from "./modules/departments/department.route.js";
+import { doctorRouter } from "./modules/doctors/doctor.route.js";
 import { healthRouter } from "./modules/health/health.route.js";
+import { reviewRouter } from "./modules/reviews/review.route.js";
 
 const app = express();
 
@@ -24,13 +28,19 @@ app.get("/", (_req, res) => {
 
 app.use("/api/health", healthRouter);
 
-// Answers below depend on who is asking, so nothing may store them.
+// Answers below depend on who is asking or on slots that can go at any moment, so nothing may store them.
 app.use("/api", (_req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
 });
 app.use("/api/auth", requireDatabase, authRouter);
 app.use("/api/admin", requireDatabase, adminRouter);
+
+// Open to everyone. These only ever return approved doctors.
+app.use("/api/departments", requireDatabase, departmentRouter);
+app.use("/api/clinics", requireDatabase, clinicRouter);
+app.use("/api/doctors", requireDatabase, doctorRouter);
+app.use("/api/reviews", requireDatabase, reviewRouter);
 
 app.use(notFound);
 app.use(errorHandler);
