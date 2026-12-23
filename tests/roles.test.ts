@@ -29,6 +29,7 @@ describeWithDatabase("role checks on /api/admin", () => {
     const res = await overview(cookies.admin);
     expect(res.status).toBe(200);
     expect(res.body.data.users).toEqual({ patient: 1, operator: 1, admin: 1 });
+    expect(res.body.data.doctors).toEqual({ pending: 0, approved: 0, rejected: 0 });
   });
 
   it("guards admin addresses that do not exist too", async () => {
