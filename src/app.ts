@@ -3,6 +3,7 @@ import express from "express";
 import helmet from "helmet";
 import { checkOrigin } from "./middleware/check-origin.js";
 import { errorHandler, notFound } from "./middleware/error-handler.js";
+import { requireAuth, requireRole } from "./middleware/require-auth.js";
 import { requireDatabase } from "./middleware/require-database.js";
 import { adminRouter } from "./modules/admin/admin.route.js";
 import { authRouter } from "./modules/auth/auth.route.js";
@@ -10,7 +11,9 @@ import { clinicRouter } from "./modules/clinics/clinic.route.js";
 import { departmentRouter } from "./modules/departments/department.route.js";
 import { doctorRouter } from "./modules/doctors/doctor.route.js";
 import { healthRouter } from "./modules/health/health.route.js";
+import { operatorRouter } from "./modules/operator/operator.route.js";
 import { reviewRouter } from "./modules/reviews/review.route.js";
+import { slotRouter } from "./modules/slots/slot.route.js";
 
 const app = express();
 
@@ -35,6 +38,8 @@ app.use("/api", (_req, res, next) => {
 });
 app.use("/api/auth", requireDatabase, authRouter);
 app.use("/api/admin", requireDatabase, adminRouter);
+app.use("/api/operator", requireDatabase, requireAuth, requireRole("operator"), operatorRouter);
+app.use("/api/slots", requireDatabase, requireAuth, requireRole("operator"), slotRouter);
 
 // Open to everyone. These only ever return approved doctors.
 app.use("/api/departments", requireDatabase, departmentRouter);

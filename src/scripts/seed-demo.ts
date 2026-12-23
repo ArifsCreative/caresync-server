@@ -4,7 +4,7 @@ import { ClinicModel } from "../modules/clinics/clinic.model.js";
 import { DepartmentModel } from "../modules/departments/department.model.js";
 import { DoctorModel } from "../modules/doctors/doctor.model.js";
 import { ReviewModel } from "../modules/reviews/review.model.js";
-import { SlotModel } from "../modules/slots/slot.model.js";
+import { listTicks, SlotModel } from "../modules/slots/slot.model.js";
 import { UserModel } from "../modules/users/user.model.js";
 import { addDays, dhakaDate, fromDhaka } from "../utils/dhaka-time.js";
 import { type DemoDoctor, doctors } from "./demo-data/doctors.js";
@@ -85,7 +85,7 @@ async function seedDoctor(demo: DemoDoctor, index: number, department: Id, clini
   return doctor._id;
 }
 
-function buildSlots(doctor: Id, { fee, schedule }: DemoDoctor, today: string) {
+function buildSlots(doctor: Id, clinic: Id, { name, fee, schedule }: DemoDoctor, today: string) {
   const { weekdays, slotMinutes, sessions }: Schedule = schedules[schedule];
   const slots = [];
   for (let offset = 0; offset < DAYS_OF_SLOTS; offset++) {
@@ -94,10 +94,15 @@ function buildSlots(doctor: Id, { fee, schedule }: DemoDoctor, today: string) {
     for (const { from, to, mode } of sessions) {
       const end = fromDhaka(date, to).getTime();
       for (let start = fromDhaka(date, from).getTime(); start < end; start += slotMinutes * MINUTE_MS) {
+        const startsAt = new Date(start);
+        const endsAt = new Date(start + slotMinutes * MINUTE_MS);
         slots.push({
           doctor,
-          startsAt: new Date(start),
-          endsAt: new Date(start + slotMinutes * MINUTE_MS),
+          doctorName: name,
+          clinic,
+          startsAt,
+          endsAt,
+          ticks: listTicks(startsAt, endsAt),
           mode,
           fee,
           status: "open" as const,
@@ -130,8 +135,9 @@ async function seedDemo() {
   const slots = [];
   const reviews = [];
   for (const [index, demo] of doctors.entries()) {
-    const id = await seedDoctor(demo, index, findId(departmentIds, demo.department), findId(clinicIds, demo.clinic));
-    slots.push(...buildSlots(id, demo, today));
+    const clinic = findId(clinicIds, demo.clinic);
+    const id = await seedDoctor(demo, index, findId(departmentIds, demo.department), clinic);
+    slots.push(...buildSlots(id, clinic, demo, today));
     reviews.push(
       ...demo.reviews.map(([patientName, rating, comment], position) => ({
         doctor: id,
@@ -155,10 +161,11 @@ async function seedDemo() {
     })),
   );
   const { upsertedCount } = await SlotModel.bulkWrite(
-    slots.map((slot) => ({
+    slots.map(({ doctorName, clinic, ticks, ...slot }) => ({
       updateOne: {
         filter: { doctor: slot.doctor, startsAt: slot.startsAt },
-        update: { $setOnInsert: slot },
+        // The first part also completes slots made by an older version of this script.
+        update: { $set: { doctorName, clinic, ticks }, $setOnInsert: slot },
         upsert: true,
       },
     })),

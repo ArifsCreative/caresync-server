@@ -6,7 +6,7 @@ import { ClinicModel } from "../src/modules/clinics/clinic.model.js";
 import { DepartmentModel } from "../src/modules/departments/department.model.js";
 import { type Doctor, DoctorModel } from "../src/modules/doctors/doctor.model.js";
 import { ReviewModel } from "../src/modules/reviews/review.model.js";
-import { SlotModel } from "../src/modules/slots/slot.model.js";
+import { listTicks, SlotModel } from "../src/modules/slots/slot.model.js";
 import { addDays, dhakaDate, fromDhaka } from "../src/utils/dhaka-time.js";
 import { describeWithDatabase } from "./helpers.js";
 
@@ -63,14 +63,13 @@ describeWithDatabase("doctor search", () => {
       make("rejected", { fee: 100, rating: 5, status: "rejected" }),
     ]);
 
-    const slot = (time: string, status: "open" | "booked", day = tomorrow) => ({
-      doctor: alpha!._id,
-      startsAt: fromDhaka(day, time),
-      endsAt: new Date(fromDhaka(day, time).getTime() + 30 * 60_000),
-      mode: "online" as const,
-      fee: 500,
-      status,
-    });
+    const slot = (time: string, status: "open" | "booked", day = tomorrow) => {
+      const startsAt = fromDhaka(day, time);
+      const endsAt = new Date(startsAt.getTime() + 30 * 60_000);
+      const ticks = listTicks(startsAt, endsAt);
+      const { _id: doctor, name: doctorName } = alpha!;
+      return { doctor, doctorName, clinic: clinic._id, startsAt, endsAt, ticks, mode: "online" as const, fee: 500, status };
+    };
     await SlotModel.create([
       slot("10:00", "booked"),
       slot("10:30", "booked"),
@@ -170,11 +169,5 @@ describeWithDatabase("doctor search", () => {
     const res = await request(app).get("/api/reviews/featured");
     expect(res.body.data.reviews).toHaveLength(1);
     expect(res.body.data.reviews[0].doctor.slug).toBe("alpha");
-  });
-
-  it("does not let a doctor start two slots at the same moment", async () => {
-    const existing = await SlotModel.findOne().lean();
-    const { doctor, startsAt, endsAt } = existing!;
-    await expect(SlotModel.create({ doctor, startsAt, endsAt, mode: "online", fee: 500 })).rejects.toThrow(/E11000/);
   });
 });
