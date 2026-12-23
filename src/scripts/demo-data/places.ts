@@ -59,7 +59,7 @@ export const clinics: Clinic[] = [
     name: "Gulshan Lake Specialist Clinic",
     city: "Dhaka",
     address: "Avenue 11, Gulshan 2, Dhaka",
-    description: "Evening consultations across six departments, planned around office hours.",
+    description: "Evening consultations across four departments, planned around office hours.",
   },
   {
     slug: "uttara-family-care",
@@ -101,6 +101,6 @@ export const clinics: Clinic[] = [
     name: "Rupsha Medical Point",
     city: "Khulna",
     address: "Khan Jahan Ali Road, Khulna",
-    description: "Skin, child health and general medicine for Khulna and the south-west.",
+    description: "Skin, nerve and child health clinics for Khulna and the south-west.",
   },
 ];
