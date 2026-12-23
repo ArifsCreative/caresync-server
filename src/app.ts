@@ -6,12 +6,15 @@ import { errorHandler, notFound } from "./middleware/error-handler.js";
 import { requireAuth, requireRole } from "./middleware/require-auth.js";
 import { requireDatabase } from "./middleware/require-database.js";
 import { adminRouter } from "./modules/admin/admin.route.js";
+import { appointmentRouter } from "./modules/appointments/appointment.route.js";
 import { authRouter } from "./modules/auth/auth.route.js";
 import { clinicRouter } from "./modules/clinics/clinic.route.js";
 import { departmentRouter } from "./modules/departments/department.route.js";
 import { doctorRouter } from "./modules/doctors/doctor.route.js";
 import { healthRouter } from "./modules/health/health.route.js";
 import { operatorRouter } from "./modules/operator/operator.route.js";
+import { paymentCallbackRouter } from "./modules/payments/payment-callback.route.js";
+import { paymentRouter } from "./modules/payments/payment.route.js";
 import { reviewRouter } from "./modules/reviews/review.route.js";
 import { slotRouter } from "./modules/slots/slot.route.js";
 
@@ -23,6 +26,11 @@ app.set("trust proxy", 1);
 app.use(helmet());
 app.use(express.json({ limit: "100kb" }));
 app.use(cookieParser());
+
+// SSLCommerz sends these from its own website, so they come before the origin check.
+// They trust nothing in the message: the payment is always confirmed with SSLCommerz itself.
+app.use("/api/payments/callback", requireDatabase, paymentCallbackRouter);
+
 app.use(checkOrigin);
 
 app.get("/", (_req, res) => {
@@ -39,6 +47,8 @@ app.use("/api", (_req, res, next) => {
 app.use("/api/auth", requireDatabase, authRouter);
 app.use("/api/admin", requireDatabase, adminRouter);
 app.use("/api/operator", requireDatabase, requireAuth, requireRole("operator"), operatorRouter);
+app.use("/api/appointments", requireDatabase, requireAuth, requireRole("patient"), appointmentRouter);
+app.use("/api/payments", requireDatabase, requireAuth, requireRole("patient"), paymentRouter);
 app.use("/api/slots", requireDatabase, requireAuth, requireRole("operator"), slotRouter);
 
 // Open to everyone. These only ever return approved doctors.

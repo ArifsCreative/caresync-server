@@ -16,6 +16,10 @@ const envSchema = z.object({
   // Optional, so the server also runs before Google login is set up.
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
+  // Optional, so the server also runs before the payment store is set up.
+  SSLCOMMERZ_STORE_ID: z.string().trim().optional(),
+  SSLCOMMERZ_STORE_PASSWORD: z.string().trim().optional(),
+  SSLCOMMERZ_IS_LIVE: z.enum(["true", "false"], "must be true or false").default("false"),
 });
 
 export type Env = z.infer<typeof envSchema>;
