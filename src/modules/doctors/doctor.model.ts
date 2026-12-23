@@ -25,6 +25,9 @@ export interface Doctor {
   /** Only approved doctors are visible to the public. */
   status: "pending" | "approved" | "rejected";
   verified: boolean;
+  /** Why an admin said no. Shown to the doctor only. */
+  rejectionReason?: string;
+  submittedAt: Date;
 }
 
 const doctorSchema = new mongoose.Schema<Doctor>(
@@ -48,11 +51,14 @@ const doctorSchema = new mongoose.Schema<Doctor>(
     reviewCount: { type: Number, default: 0, min: 0 },
     status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending" },
     verified: { type: Boolean, default: false },
+    rejectionReason: { type: String, trim: true, maxlength: 500 },
+    submittedAt: { type: Date, default: Date.now },
   },
   { timestamps: true },
 );
 
 doctorSchema.index({ status: 1, department: 1, city: 1, fee: 1 });
+doctorSchema.index({ status: 1, submittedAt: 1 });
 doctorSchema.index({ status: 1, rating: -1, reviewCount: -1 });
 
 export const DoctorModel = mongoose.model<Doctor>("Doctor", doctorSchema);
