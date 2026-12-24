@@ -26,6 +26,8 @@ const envSchema = z.object({
     .string()
     .regex(/^[\w.-]+$/, "must be a model name, such as gemini-3.5-flash-lite")
     .default("gemini-3.5-flash-lite"),
+  // Optional, so the server also runs before photo uploads are set up.
+  IMGBB_API_KEY: z.string().trim().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

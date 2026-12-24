@@ -11,6 +11,12 @@ export const feeSchema = z.coerce
   .min(10, "The lowest fee is 10 taka.")
   .max(500_000, "The highest fee is 500,000 taka.");
 
+export const doctorBioSchema = z
+  .string("Tell patients about your work.")
+  .trim()
+  .min(60, "Write at least 60 characters.")
+  .max(1200, "Use 1,200 characters or fewer.");
+
 export const applicationSchema = z.object({
   department: text("Choose a department.", 60),
   clinic: text("Choose a clinic.", 60),
@@ -25,11 +31,7 @@ export const applicationSchema = z.object({
     .min(0, "Enter 0 or more.")
     .max(70, "Enter 70 or fewer."),
   fee: feeSchema,
-  bio: z
-    .string("Tell patients about your work.")
-    .trim()
-    .min(60, "Write at least 60 characters.")
-    .max(1200, "Use 1,200 characters or fewer."),
+  bio: doctorBioSchema,
   languages: z.array(z.enum(doctorLanguages)).min(1, "Choose at least one language."),
   conditions: z.array(z.string().max(60)).min(1, "Choose at least one condition.").max(12),
 });

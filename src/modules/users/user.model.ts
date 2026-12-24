@@ -12,6 +12,9 @@ export interface User {
   role: UserRole;
   status: "active" | "suspended";
   avatarUrl?: string;
+  phone?: string;
+  /** What the person wants their doctors to know. A listed doctor's public text is in the Doctor profile instead. */
+  bio?: string;
   /** The admin made by the seed script. No other admin can suspend this account or change its role. */
   owner?: boolean;
   createdAt: Date;
@@ -28,6 +31,8 @@ const userSchema = new mongoose.Schema<User>(
     role: { type: String, enum: userRoles, required: true },
     status: { type: String, enum: ["active", "suspended"], default: "active" },
     avatarUrl: { type: String },
+    phone: { type: String },
+    bio: { type: String, trim: true, maxlength: 600 },
     owner: { type: Boolean },
   },
   { timestamps: true },

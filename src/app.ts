@@ -17,8 +17,10 @@ import { healthRouter } from "./modules/health/health.route.js";
 import { operatorRouter } from "./modules/operator/operator.route.js";
 import { paymentCallbackRouter } from "./modules/payments/payment-callback.route.js";
 import { paymentRouter } from "./modules/payments/payment.route.js";
+import { profileRouter } from "./modules/profile/profile.route.js";
 import { reviewRouter } from "./modules/reviews/review.route.js";
 import { slotRouter } from "./modules/slots/slot.route.js";
+import { supportRouter } from "./modules/support/support.route.js";
 
 const app = express();
 
@@ -52,6 +54,8 @@ app.use("/api/analytics", requireDatabase, analyticsRouter);
 app.use("/api/operator", requireDatabase, requireAuth, requireRole("operator"), operatorRouter);
 app.use("/api/appointments", requireDatabase, requireAuth, requireRole("patient"), appointmentRouter);
 app.use("/api/payments", requireDatabase, requireAuth, requireRole("patient"), paymentRouter);
+app.use("/api/profile", requireDatabase, requireAuth, profileRouter);
+app.use("/api/support", requireDatabase, supportRouter);
 app.use("/api/assistant", requireDatabase, requireAuth, assistantRouter);
 app.use("/api/slots", requireDatabase, requireAuth, requireRole("operator"), slotRouter);
 

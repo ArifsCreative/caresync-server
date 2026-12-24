@@ -1,9 +1,9 @@
 import express, { Router } from "express";
 import { consumeRateLimit } from "../../middleware/rate-limit.js";
 import { AppError } from "../../utils/app-error.js";
+import { imageTypes } from "../../utils/image-type.js";
 import { DoctorModel } from "../doctors/doctor.model.js";
 import { queueRouter } from "../appointments/queue.route.js";
-import { licenceTypes } from "../licences/licence.model.js";
 import { saveLicence, sendLicence } from "../licences/licence.service.js";
 import { applicationSchema } from "./application.schema.js";
 import { getApplication, submitApplication } from "./application.service.js";
@@ -32,7 +32,7 @@ operatorRouter.put(
     if (doctor && doctor.status !== "rejected") throw new AppError(409, "You have already applied.");
     next();
   },
-  express.raw({ type: [...licenceTypes], limit: "1mb" }),
+  express.raw({ type: [...imageTypes], limit: "1mb" }),
   async (req, res) => {
     await saveLicence(req.user!._id, req.body);
     res.json({ success: true, message: "Your licence image is saved." });

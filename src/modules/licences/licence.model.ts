@@ -1,11 +1,9 @@
 import mongoose from "mongoose";
-
-export const licenceTypes = ["image/jpeg", "image/png", "image/webp"] as const;
-export type LicenceType = (typeof licenceTypes)[number];
+import { type ImageType, imageTypes } from "../../utils/image-type.js";
 
 export interface Licence {
   user: mongoose.Types.ObjectId;
-  contentType: LicenceType;
+  contentType: ImageType;
   image: Buffer;
   updatedAt: Date;
 }
@@ -14,7 +12,7 @@ export interface Licence {
 const licenceSchema = new mongoose.Schema<Licence>(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, unique: true },
-    contentType: { type: String, enum: licenceTypes, required: true },
+    contentType: { type: String, enum: imageTypes, required: true },
     image: { type: Buffer, required: true },
   },
   { timestamps: true },

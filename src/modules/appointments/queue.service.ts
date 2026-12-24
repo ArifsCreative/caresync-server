@@ -7,7 +7,7 @@ import { type Appointment, AppointmentModel } from "./appointment.model.js";
 import type { RecordInput, VisitAction } from "./queue.schema.js";
 
 type Id = mongoose.Types.ObjectId;
-type Visit = Omit<Appointment, "patient"> & { _id: Id; patient: Pick<User, "name" | "avatarUrl"> & { _id: Id } };
+type Visit = Omit<Appointment, "patient"> & { _id: Id; patient: Pick<User, "name" | "avatarUrl" | "bio"> & { _id: Id } };
 
 const NOT_FOUND = "We could not find this visit.";
 
@@ -67,7 +67,7 @@ export async function listQueue(user: Id, date = dhakaDate(new Date())) {
 export async function getVisit(user: Id, visitId: string) {
   const doctor = await findDoctorId(user);
   const visit = await AppointmentModel.findOne({ _id: visitId, doctor, paymentStatus: "paid" })
-    .populate("patient", "name avatarUrl")
+    .populate("patient", "name avatarUrl bio")
     .lean<Visit | null>();
   if (!visit) throw new AppError(404, NOT_FOUND);
 
@@ -84,6 +84,7 @@ export async function getVisit(user: Id, visitId: string) {
   return {
     ...toRow(visit),
     phone: visit.phone,
+    about: visit.patient.bio ?? null,
     record: visit.record ?? null,
     /** Attendance can be marked from the day of the visit, and "missed" only once it should have begun. */
     canCheckIn: visit.startsAt < startOfTomorrow(),
