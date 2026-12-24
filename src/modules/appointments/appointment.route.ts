@@ -3,6 +3,7 @@ import { reviewSchema } from "../reviews/review.schema.js";
 import { addReview } from "../reviews/review.service.js";
 import { bookingSchema, idSchema } from "./appointment.schema.js";
 import { createAppointment } from "./appointment.service.js";
+import { createInvoice } from "./invoice.service.js";
 import { cancelAppointment, getOwnAppointment, listOwnAppointments } from "./patient-appointment.service.js";
 
 /** app.ts lets only logged-in patients reach these routes. */
@@ -20,6 +21,11 @@ appointmentRouter.post("/", async (req, res) => {
 appointmentRouter.get("/:id", async (req, res) => {
   const appointment = await getOwnAppointment(req.user!._id, idSchema.parse(req.params.id));
   res.json({ success: true, message: "OK", data: { appointment } });
+});
+
+appointmentRouter.get("/:id/invoice", async (req, res) => {
+  const { file, name } = await createInvoice(req.user!, idSchema.parse(req.params.id));
+  res.attachment(name).type("application/pdf").send(file);
 });
 
 appointmentRouter.post("/:id/cancel", async (req, res) => {

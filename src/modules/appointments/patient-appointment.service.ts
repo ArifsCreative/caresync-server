@@ -83,12 +83,12 @@ export async function listOwnAppointments(patient: Id) {
 
 /** One booking with everything the patient may read: the payment, the prescription and the notes. */
 export async function getOwnAppointment(patient: Id, appointmentId: string) {
-  const [[appointment], payment, review, account] = await Promise.all([
+  const [[appointment], payments, review, account] = await Promise.all([
     findOwn({ _id: appointmentId, patient }),
-    PaymentModel.findOne({ appointment: appointmentId, patient })
+    PaymentModel.find({ appointment: appointmentId, patient })
       // A finished payment matters more than a later attempt that was abandoned.
       .sort({ paidAt: -1, createdAt: -1 })
-      .lean<Payment | null>(),
+      .lean<(Payment & { _id: Id })[]>(),
     ReviewModel.findOne({ appointment: appointmentId }).select("rating comment").lean(),
     AppointmentModel.findOne({ _id: appointmentId, patient })
       .select("patient")
@@ -97,6 +97,8 @@ export async function getOwnAppointment(patient: Id, appointmentId: string) {
   ]);
   if (!appointment || !account) throw new AppError(404, "We could not find this booking.");
 
+  // After a double payment there are two. The visit knows which one confirmed it.
+  const payment = payments.find(({ _id }) => appointment.payment?.equals(_id)) ?? payments[0] ?? null;
   const { slug, qualifications, registrationNumber } = appointment.doctor;
   return {
     ...toSummary(appointment),
