@@ -8,6 +8,7 @@ import {
   paymentListSchema,
   roleSchema,
   settleSchema,
+  ticketListSchema,
   userListSchema,
 } from "./admin.schema.js";
 import { cancelPaidVisit, listBookings } from "./booking-admin.service.js";
@@ -15,6 +16,8 @@ import { addDepartment, editDepartment, removeDepartment } from "./department-ad
 import { doctorReviewRouter } from "./doctor-review.route.js";
 import { getOverview } from "./overview.service.js";
 import { listTransactions, settlePayment } from "./payment-admin.service.js";
+import { ticketUpdateSchema } from "../support/ticket.schema.js";
+import { listTickets, updateTicket } from "./ticket-admin.service.js";
 import { listUsers, setAccountStatus, setRole } from "./user-admin.service.js";
 
 export const adminRouter = Router();
@@ -52,6 +55,14 @@ adminRouter.get("/payments", async (req, res) => {
 adminRouter.patch("/payments/:id", async (req, res) => {
   const input = settleSchema.parse(req.body);
   res.json({ success: true, message: await settlePayment(req.user!, idSchema.parse(req.params.id), input) });
+});
+
+adminRouter.get("/tickets", async (req, res) => {
+  res.json({ success: true, message: "OK", data: await listTickets(ticketListSchema.parse(req.query)) });
+});
+adminRouter.patch("/tickets/:id", async (req, res) => {
+  const update = ticketUpdateSchema.parse(req.body);
+  res.json({ success: true, message: await updateTicket(idSchema.parse(req.params.id), update) });
 });
 
 adminRouter.post("/departments", async (req, res) => {

@@ -3,6 +3,7 @@ import { AppointmentModel } from "../appointments/appointment.model.js";
 import { DepartmentModel } from "../departments/department.model.js";
 import { DoctorModel } from "../doctors/doctor.model.js";
 import { PaymentModel } from "../payments/payment.model.js";
+import { TicketModel } from "../support/ticket.model.js";
 import { UserModel, type UserRole } from "../users/user.model.js";
 import { countDoctorsByStatus } from "./doctor-review.service.js";
 
@@ -93,12 +94,13 @@ const listTopSpecialties = () =>
   ]);
 
 export async function getOverview() {
-  const [users, doctors, payments, activeAppointments, topSpecialties] = await Promise.all([
+  const [users, doctors, payments, activeAppointments, topSpecialties, openTickets] = await Promise.all([
     countUsersByRole(),
     countDoctorsByStatus(),
     summarisePayments(),
     countActiveAppointments(),
     listTopSpecialties(),
+    TicketModel.countDocuments({ status: "open" }),
   ]);
-  return { users, doctors, ...payments, activeAppointments, topSpecialties };
+  return { users, doctors, ...payments, activeAppointments, topSpecialties, openTickets };
 }

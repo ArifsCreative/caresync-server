@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { appointmentStatuses } from "../appointments/appointment.model.js";
 import { paymentStatuses } from "../payments/payment.model.js";
+import { ticketStatuses } from "../support/ticket.model.js";
 import { userRoles } from "../users/user.model.js";
 
 export const PAGE_SIZE = 15;
@@ -17,6 +18,7 @@ export const userListSchema = listSchema.extend({
 });
 export const bookingListSchema = listSchema.extend({ status: z.enum(appointmentStatuses).optional() });
 export const paymentListSchema = listSchema.extend({ status: z.enum(paymentStatuses).optional() });
+export const ticketListSchema = listSchema.extend({ status: z.enum(ticketStatuses).optional() });
 
 export const roleSchema = z.object({ role: z.enum(userRoles, "Choose a role from the list.") });
 export const accountStatusSchema = z.object({ status: z.enum(["active", "suspended"], "Choose active or suspended.") });
@@ -58,5 +60,6 @@ export const departmentSchema = z.object({
 export type UserListInput = z.infer<typeof userListSchema>;
 export type BookingListInput = z.infer<typeof bookingListSchema>;
 export type PaymentListInput = z.infer<typeof paymentListSchema>;
+export type TicketListInput = z.infer<typeof ticketListSchema>;
 export type SettleInput = z.infer<typeof settleSchema>;
 export type DepartmentInput = z.infer<typeof departmentSchema>;
