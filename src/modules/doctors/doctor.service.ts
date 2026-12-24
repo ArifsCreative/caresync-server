@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { AppError } from "../../utils/app-error.js";
+import { escapeRegex } from "../../utils/escape-regex.js";
 import type { Clinic } from "../clinics/clinic.model.js";
 import { type Department, DepartmentModel } from "../departments/department.model.js";
 import { listDoctorReviews } from "../reviews/review.service.js";
@@ -40,8 +41,7 @@ async function matchWords(text: string): Promise<Filter[]> {
   const departments = await DepartmentModel.find().lean();
 
   return words.map((word) => {
-    // Escaped, so the visitor's text is always searched for as it is and never run as a pattern.
-    const pattern = new RegExp(word.replace(/[\\^$.*+?()[\]{}|-]/g, "\\$&"), "i");
+    const pattern = new RegExp(escapeRegex(word), "i");
     const matching = departments.filter(({ name, specialist, conditions }) =>
       [name, specialist, ...conditions].some((value) => pattern.test(value)),
     );

@@ -48,7 +48,7 @@ describe("redaction", () => {
   });
   it("handles Bangla names and odd characters in a name", () => {
     expect(redact("আমি আমিনা, আমিনার জ্বর", "আমিনা")).toBe("আমি [name], আমিনার জ্বর");
-    expect(() => redact("hello", "A(( B** [x")).not.toThrow();
+    expect(redact("I am Al-Amin", "Al-Amin A((( B** [xy")).toBe("I am [name]");
   });
 });
 
