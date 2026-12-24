@@ -12,6 +12,8 @@ export interface User {
   role: UserRole;
   status: "active" | "suspended";
   avatarUrl?: string;
+  /** The admin made by the seed script. No other admin can suspend this account or change its role. */
+  owner?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -26,6 +28,7 @@ const userSchema = new mongoose.Schema<User>(
     role: { type: String, enum: userRoles, required: true },
     status: { type: String, enum: ["active", "suspended"], default: "active" },
     avatarUrl: { type: String },
+    owner: { type: Boolean },
   },
   { timestamps: true },
 );

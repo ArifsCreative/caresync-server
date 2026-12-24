@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { doctorStatuses } from "../doctors/doctor.model.js";
 
 export const doctorListSchema = z.object({
-  status: z.enum(["pending", "approved", "rejected"]).default("pending"),
+  status: z.enum(doctorStatuses).default("pending"),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
 });
 

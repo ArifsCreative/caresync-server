@@ -13,7 +13,7 @@ import { releaseSlot } from "./appointment.service.js";
 
 type Id = mongoose.Types.ObjectId;
 type DoctorCard = Pick<Doctor, "slug" | "qualifications" | "registrationNumber">;
-type HeldSlot = Pick<Slot, "status" | "heldUntil" | "appointment">;
+export type HeldSlot = Pick<Slot, "status" | "heldUntil" | "appointment">;
 type Populated = Omit<Appointment, "doctor" | "clinic" | "slot"> & {
   _id: Id;
   doctor: DoctorCard;
@@ -22,7 +22,7 @@ type Populated = Omit<Appointment, "doctor" | "clinic" | "slot"> & {
   slot: HeldSlot | null;
 };
 
-function isHeldFor(slot: HeldSlot | null, appointment: Id): boolean {
+export function isHeldFor(slot: HeldSlot | null, appointment: Id): boolean {
   return (
     slot?.status === "held" &&
     slot.appointment?.equals(appointment) === true &&
@@ -47,6 +47,7 @@ function toSummary(appointment: Populated) {
     status: appointment.status,
     paymentStatus: appointment.paymentStatus,
     attendance: appointment.attendance ?? null,
+    cancelledBy: appointment.cancelledBy ?? null,
     /** A pending booking whose hold ran out still says "pending", but it no longer keeps the slot. */
     canPay,
     payUntil: canPay ? appointment.slot!.heldUntil! : null,

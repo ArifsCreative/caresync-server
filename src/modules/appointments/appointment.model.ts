@@ -39,8 +39,8 @@ export interface Appointment {
   status: AppointmentStatus;
   paymentStatus: "unpaid" | "paid";
   payment?: mongoose.Types.ObjectId;
-  /** Set when the patient cancelled. Missing when the time to pay ran out. */
-  cancelledBy?: "patient";
+  /** Missing when the time to pay ran out. */
+  cancelledBy?: "patient" | "admin";
   attendance?: "arrived" | "missed";
   record?: VisitRecord;
   completedAt?: Date;
@@ -83,7 +83,7 @@ const appointmentSchema = new mongoose.Schema<Appointment>(
     status: { type: String, enum: appointmentStatuses, default: "pending" },
     paymentStatus: { type: String, enum: ["unpaid", "paid"], default: "unpaid" },
     payment: { type: mongoose.Schema.Types.ObjectId, ref: "Payment" },
-    cancelledBy: { type: String, enum: ["patient"] },
+    cancelledBy: { type: String, enum: ["patient", "admin"] },
     attendance: { type: String, enum: ["arrived", "missed"] },
     record: { type: recordSchema },
     completedAt: { type: Date },

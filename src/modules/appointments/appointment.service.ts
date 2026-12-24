@@ -115,6 +115,10 @@ export async function prepareForPayment(patient: Id, appointmentId: string) {
   if (appointment.paymentStatus === "paid") throw new AppError(409, "This booking is already paid.");
   if (appointment.status !== "pending") throw new AppError(409, "This booking has ended. Please choose a slot again.");
 
+  if (!(await DoctorModel.exists({ _id: appointment.doctor, status: "approved" }))) {
+    throw new AppError(409, "This doctor does not take bookings right now. You have not been charged.");
+  }
+
   const lastMoment = new Date(appointment.createdAt.getTime() + MAX_HOLD_MINUTES * 60_000);
   const heldUntil = new Date(Math.min(minutesFromNow(HOLD_MINUTES).getTime(), lastMoment.getTime()));
   const held = heldUntil > new Date() && (await holdSlot(appointment.slot, appointment, appointment._id, heldUntil));

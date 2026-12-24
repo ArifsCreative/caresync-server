@@ -34,7 +34,11 @@ async function seedPlaces() {
   const options = { upsert: true, returnDocument: "after", runValidators: true } as const;
   const departmentIds = new Map<string, Id>();
   for (const [order, department] of departments.entries()) {
-    const { _id } = await DepartmentModel.findOneAndUpdate({ slug: department.slug }, { ...department, order }, options);
+    const { _id } = await DepartmentModel.findOneAndUpdate(
+      { slug: department.slug },
+      { $setOnInsert: { ...department, order } }, // an admin may have edited it since
+      options,
+    );
     departmentIds.set(department.slug, _id);
   }
   const clinicIds = new Map<string, Id>();

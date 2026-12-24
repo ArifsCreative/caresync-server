@@ -20,9 +20,10 @@ async function seedAdmin() {
   }
 
   await UserModel.init();
+  await UserModel.updateMany({ owner: true }, { owner: false });
   await UserModel.updateOne(
     { email },
-    { name: "CareSync Admin", role: "admin", status: "active", passwordHash: await hashPassword(password) },
+    { name: "CareSync Admin", owner: true, role: "admin", status: "active", passwordHash: await hashPassword(password) },
     { upsert: true, runValidators: true },
   );
   console.log(`Admin account ready: ${email}`);

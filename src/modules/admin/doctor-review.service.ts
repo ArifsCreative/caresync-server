@@ -4,15 +4,16 @@ import type { Clinic } from "../clinics/clinic.model.js";
 import type { Department } from "../departments/department.model.js";
 import { type Doctor, DoctorModel } from "../doctors/doctor.model.js";
 import { hasLicence } from "../licences/licence.service.js";
-import type { User } from "../users/user.model.js";
+import { type User, UserModel } from "../users/user.model.js";
 import type { DecisionInput, DoctorListInput } from "./doctor-review.schema.js";
+import { syncListing } from "./user-admin.service.js";
 
 type Id = mongoose.Types.ObjectId;
 type ReviewedDoctor = Omit<Doctor, "department" | "clinic" | "user"> & {
   _id: Id;
   department: Department;
   clinic: Clinic;
-  user: (Pick<User, "email"> & { _id: Id }) | null;
+  user: (Pick<User, "email" | "role" | "status"> & { _id: Id }) | null;
 };
 
 const PAGE_SIZE = 10;
@@ -42,7 +43,7 @@ export async function countDoctorsByStatus(): Promise<Record<Doctor["status"], n
   const rows = await DoctorModel.aggregate<{ _id: Doctor["status"]; count: number }>([
     { $group: { _id: "$status", count: { $sum: 1 } } },
   ]);
-  const counts = { pending: 0, approved: 0, rejected: 0 };
+  const counts = { pending: 0, approved: 0, rejected: 0, suspended: 0 };
   for (const row of rows) counts[row._id] = row.count;
   return counts;
 }
@@ -65,7 +66,7 @@ export async function listDoctors({ status, page }: DoctorListInput) {
 export async function getDoctorForReview(id: string) {
   const doctor = await DoctorModel.findById(toDoctorId(id))
     .populate("department clinic")
-    .populate("user", "email")
+    .populate("user", "email role status")
     .lean<ReviewedDoctor>();
   if (!doctor) throw new AppError(404, "We could not find this doctor.");
   return {
@@ -77,6 +78,7 @@ export async function getDoctorForReview(id: string) {
     conditions: doctor.conditions,
     bio: doctor.bio,
     rejectionReason: doctor.rejectionReason ?? null,
+    account: doctor.user && { id: String(doctor.user._id), role: doctor.user.role, status: doctor.user.status },
     hasLicence: doctor.user ? await hasLicence(doctor.user._id) : false,
   };
 }
@@ -90,6 +92,12 @@ export async function findDoctorAccount(id: string): Promise<Id> {
 /** Approving lists the doctor and adds the verified badge. Rejecting hides the doctor and removes it. */
 export async function decide(id: string, input: DecisionInput): Promise<string> {
   const _id = toDoctorId(id);
+  if (input.decision === "approve") {
+    const user = await findDoctorAccount(id);
+    if (!(await UserModel.exists({ _id: user, role: "operator", status: "active" }))) {
+      throw new AppError(409, "This account is suspended or is no longer a doctor's. Change that under Users first.");
+    }
+  }
   const status = input.decision === "approve" ? "approved" : "rejected";
   const update =
     input.decision === "approve"
@@ -113,6 +121,8 @@ export async function decide(id: string, input: DecisionInput): Promise<string> 
     if (!(await DoctorModel.exists({ _id }))) throw new AppError(404, "We could not find this doctor.");
     throw new AppError(409, "This application has changed. Reload the page and check it again.");
   }
+  // Covers an account that was suspended at this very moment.
+  await syncListing(doctor.user);
   return `${doctor.name} is ${status}.`;
 }
 

@@ -4,13 +4,14 @@ import { consumeRateLimit } from "../../middleware/rate-limit.js";
 import { confirmPaidAppointment, prepareForPayment } from "../appointments/appointment.service.js";
 import { ClinicModel } from "../clinics/clinic.model.js";
 import type { UserDocument } from "../users/user.model.js";
-import { type Payment, PaymentModel } from "./payment.model.js";
+import { type Payment, PaymentModel, type PaymentStatus } from "./payment.model.js";
 import { assertPaymentsReady, openCheckout, verifyPayment } from "./sslcommerz.js";
 
 type StoredPayment = Payment & { _id: mongoose.Types.ObjectId };
 type Id = mongoose.Types.ObjectId;
 
-const isFinished = ({ status }: Payment) => status === "paid" || status === "review";
+/** The money arrived, so no later message from SSLCommerz may change these. */
+const finished: PaymentStatus[] = ["paid", "review", "refunded"];
 
 /** Starts a new payment attempt and returns the address of the SSLCommerz page. */
 export async function startPayment(user: UserDocument, appointmentId: string): Promise<string> {
@@ -36,7 +37,7 @@ export async function startPayment(user: UserDocument, appointmentId: string): P
 
 /** Checks one payment with SSLCommerz and confirms the appointment if it is paid. Safe to run many times. */
 async function settle(payment: StoredPayment, validationId?: string): Promise<void> {
-  if (isFinished(payment)) return;
+  if (finished.includes(payment.status)) return;
   const verified = await verifyPayment(payment.transactionId, payment.amount, validationId);
   if (!verified) return;
 
@@ -44,7 +45,7 @@ async function settle(payment: StoredPayment, validationId?: string): Promise<vo
   const result = risky ? "risky" : await confirmPaidAppointment(payment.appointment, payment._id);
   // Saved last, so if anything above fails the next message from SSLCommerz finishes the work.
   await PaymentModel.updateOne(
-    { _id: payment._id, status: mongoose.trusted({ $nin: ["paid", "review"] }) },
+    { _id: payment._id, status: mongoose.trusted({ $nin: finished }) },
     {
       ...details,
       paidAt: new Date(),
