@@ -2,6 +2,7 @@ import express, { Router } from "express";
 import { consumeRateLimit } from "../../middleware/rate-limit.js";
 import { AppError } from "../../utils/app-error.js";
 import { DoctorModel } from "../doctors/doctor.model.js";
+import { queueRouter } from "../appointments/queue.route.js";
 import { licenceTypes } from "../licences/licence.model.js";
 import { saveLicence, sendLicence } from "../licences/licence.service.js";
 import { applicationSchema } from "./application.schema.js";
@@ -9,6 +10,8 @@ import { getApplication, submitApplication } from "./application.service.js";
 
 /** app.ts lets only logged-in doctors reach these routes. */
 export const operatorRouter = Router();
+
+operatorRouter.use("/queue", queueRouter);
 
 operatorRouter.get("/application", async (req, res) => {
   res.json({ success: true, message: "OK", data: { application: await getApplication(req.user!) } });
