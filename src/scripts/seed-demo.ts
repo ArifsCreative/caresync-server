@@ -11,6 +11,7 @@ import { addDays, dhakaDate, fromDhaka } from "../utils/dhaka-time.js";
 import { type DemoDoctor, doctors } from "./demo-data/doctors.js";
 import { clinics, departments } from "./demo-data/places.js";
 import { type Schedule, schedules } from "./demo-data/schedules.js";
+import { seedDemoVisits } from "./seed-demo-visits.js";
 
 const DAYS_OF_SLOTS = 60;
 const MINUTE_MS = 60_000;
@@ -55,8 +56,10 @@ async function seedDoctor(demo: DemoDoctor, index: number, department: Id, clini
   const options = { upsert: true, returnDocument: "after", runValidators: true } as const;
 
   // These accounts have no password, so nobody can log in to them. Addresses ending in .example never exist.
+  // The first doctor is the exception: seedDemoVisits turns that account into a test login with its own address.
+  const known = index === 0 ? await DoctorModel.findOne({ slug }).select("user").lean() : null;
   const user = await UserModel.findOneAndUpdate(
-    { email: `${slug}@caresync.example` },
+    known ? { _id: known.user } : { email: `${slug}@caresync.example` },
     { $set: { name: demo.name }, $setOnInsert: { role: "operator", status: "active" } },
     options,
   );
@@ -136,9 +139,11 @@ async function seedDemo() {
   const today = dhakaDate(new Date(now));
   const slots = [];
   const reviews = [];
+  const doctorIds: Id[] = [];
   for (const [index, demo] of doctors.entries()) {
     const clinic = findId(clinicIds, demo.clinic);
     const id = await seedDoctor(demo, index, findId(departmentIds, demo.department), clinic);
+    doctorIds.push(id);
     slots.push(...buildSlots(id, clinic, demo, today));
     reviews.push(
       ...demo.reviews.map(([patientName, rating, comment], position) => ({
@@ -162,8 +167,6 @@ async function seedDemo() {
       },
     })),
   );
-  // Real patients may have written reviews too, so the scores are counted from what is saved.
-  await Promise.all([...new Set(reviews.map(({ doctor }) => doctor))].map(refreshRating));
   const { upsertedCount } = await SlotModel.bulkWrite(
     slots.map(({ doctorName, clinic, ticks, ...slot }) => ({
       updateOne: {
@@ -175,6 +178,9 @@ async function seedDemo() {
     })),
   );
   console.log(`Reviews: ${reviews.length}. New open slots: ${upsertedCount}, up to ${addDays(today, DAYS_OF_SLOTS - 1)}.`);
+  console.log(await seedDemoVisits(doctorIds[0]!));
+  // Patients may have written reviews too, so the scores are counted from everything that is saved.
+  await Promise.all(doctorIds.map(refreshRating));
   console.log("Demo data ready.");
 }
 

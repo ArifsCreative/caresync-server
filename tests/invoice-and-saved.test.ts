@@ -31,7 +31,7 @@ describeWithDatabase("invoices and saved doctors", () => {
   async function addVisit(doctorName = "Dr. Karim", patientName = "Amina Begum") {
     const [patient, doctor, _id] = [await UserModel.findOne({ name: patientName }), await DoctorModel.findOne({ slug: "karim" }), new mongoose.Types.ObjectId()];
     const pay = (suffix: string, paidAt: Date, status: "paid" | "review") =>
-      PaymentModel.create({ transactionId: `CS-${String(_id)}-${suffix}`, appointment: _id, patient: patient!._id, doctor: doctor!._id, amount: 1200, status, paidAt, method: "VISA-Dutch Bangla" });
+      PaymentModel.create({ transactionId: `CS-${String(_id)}-${suffix}`, appointment: _id, patient: patient!._id, doctor: doctor!._id, amount: 1200, status, paidAt, validationId: `val-${suffix}`, method: "VISA-Dutch Bangla" });
     const payment = await pay("one", new Date("2026-12-01T05:00:00Z"), "paid");
     await pay("two", new Date("2026-12-01T06:00:00Z"), "review");
     await AppointmentModel.create({
@@ -70,7 +70,7 @@ describeWithDatabase("invoices and saved doctors", () => {
     expect(response.headers["content-type"]).toBe("application/pdf");
     expect(response.headers["content-disposition"]).toBe(`attachment; filename=caresync-invoice-CS-${id}-one.pdf`);
     expect(response.headers["cache-control"]).toBe("no-store");
-    for (const part of ["Amina Begum", "Dr. Karim", "BMDC-karim", "Sunday", "20 December 2026", "5:30 pm to 6:00 pm", "Online visit", "Test Clinic", "BDT 1,200", "Payment confirmed", `CS-${id}-one`, "VISA-Dutch Bangla"]) {
+    for (const part of ["Amina Begum", "Dr. Karim", "BMDC-karim", "Sunday", "20 December 2026", "5:30 pm to 6:00 pm", "Online visit", "Test Clinic", "BDT 1,200", "Payment confirmed", "confirmed by SSLCommerz", `CS-${id}-one`, "VISA-Dutch Bangla"]) {
       expect(text).toContain(part);
     }
     expect(text).toContain("MBBS \\(DMC\\), FCPS");

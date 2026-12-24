@@ -122,7 +122,9 @@ function drawInvoice(visit: PaidVisit, payment: Payment, paidAt: Date, patient: 
   page.text("Payment confirmed", LEFT + 18, y + 22, { size: 12, bold: true, color: jade });
   const method = known(payment.method ?? "", "SSLCommerz");
   page.text(`${longDate(paidAt)}, ${clock(paidAt)}, with ${method}`, LEFT + 18, y + 40, { color: ink });
-  page.text(`Transaction number ${payment.transactionId}, confirmed by SSLCommerz`, LEFT + 18, y + 56, { color: ink });
+  // Sample payments from the demo data never went through SSLCommerz, so they must not claim it.
+  const proof = payment.validationId ? ", confirmed by SSLCommerz" : "";
+  page.text(`Transaction number ${payment.transactionId}${proof}`, LEFT + 18, y + 56, { color: ink });
 
   rule(780);
   page.text("CareSync is a demo site. This is a sample and not a real medical or payment document.", LEFT, 798, {
