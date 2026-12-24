@@ -5,6 +5,7 @@ import { checkOrigin } from "./middleware/check-origin.js";
 import { errorHandler, notFound } from "./middleware/error-handler.js";
 import { requireAuth, requireRole } from "./middleware/require-auth.js";
 import { requireDatabase } from "./middleware/require-database.js";
+import { analyticsRouter } from "./modules/analytics/analytics.route.js";
 import { adminRouter } from "./modules/admin/admin.route.js";
 import { appointmentRouter } from "./modules/appointments/appointment.route.js";
 import { assistantRouter } from "./modules/assistant/assistant.route.js";
@@ -47,6 +48,7 @@ app.use("/api", (_req, res, next) => {
 });
 app.use("/api/auth", requireDatabase, authRouter);
 app.use("/api/admin", requireDatabase, adminRouter);
+app.use("/api/analytics", requireDatabase, analyticsRouter);
 app.use("/api/operator", requireDatabase, requireAuth, requireRole("operator"), operatorRouter);
 app.use("/api/appointments", requireDatabase, requireAuth, requireRole("patient"), appointmentRouter);
 app.use("/api/payments", requireDatabase, requireAuth, requireRole("patient"), paymentRouter);
