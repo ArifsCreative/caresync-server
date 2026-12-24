@@ -15,6 +15,7 @@ export default defineConfig({
       JWT_SECRET: "only-for-tests-only-for-tests-only-for-tests",
       GOOGLE_CLIENT_ID: "test-client",
       GOOGLE_CLIENT_SECRET: "test-secret",
+      GEMINI_API_KEY: "test-gemini-key",
       SSLCOMMERZ_STORE_ID: "test-store",
       SSLCOMMERZ_STORE_PASSWORD: "test-store-password",
     },

@@ -20,6 +20,12 @@ const envSchema = z.object({
   SSLCOMMERZ_STORE_ID: z.string().trim().optional(),
   SSLCOMMERZ_STORE_PASSWORD: z.string().trim().optional(),
   SSLCOMMERZ_IS_LIVE: z.enum(["true", "false"], "must be true or false").default("false"),
+  // Optional, so the server also runs before the AI assistant is set up.
+  GEMINI_API_KEY: z.string().trim().optional(),
+  GEMINI_MODEL: z
+    .string()
+    .regex(/^[\w.-]+$/, "must be a model name, such as gemini-3.5-flash-lite")
+    .default("gemini-3.5-flash-lite"),
 });
 
 export type Env = z.infer<typeof envSchema>;

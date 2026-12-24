@@ -7,6 +7,7 @@ import { requireAuth, requireRole } from "./middleware/require-auth.js";
 import { requireDatabase } from "./middleware/require-database.js";
 import { adminRouter } from "./modules/admin/admin.route.js";
 import { appointmentRouter } from "./modules/appointments/appointment.route.js";
+import { assistantRouter } from "./modules/assistant/assistant.route.js";
 import { authRouter } from "./modules/auth/auth.route.js";
 import { clinicRouter } from "./modules/clinics/clinic.route.js";
 import { departmentRouter } from "./modules/departments/department.route.js";
@@ -49,6 +50,7 @@ app.use("/api/admin", requireDatabase, adminRouter);
 app.use("/api/operator", requireDatabase, requireAuth, requireRole("operator"), operatorRouter);
 app.use("/api/appointments", requireDatabase, requireAuth, requireRole("patient"), appointmentRouter);
 app.use("/api/payments", requireDatabase, requireAuth, requireRole("patient"), paymentRouter);
+app.use("/api/assistant", requireDatabase, requireAuth, assistantRouter);
 app.use("/api/slots", requireDatabase, requireAuth, requireRole("operator"), slotRouter);
 
 // Open to everyone. These only ever return approved doctors.
