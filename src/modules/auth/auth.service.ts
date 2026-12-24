@@ -57,5 +57,8 @@ export function assertActive(user: UserDocument) {
 export async function findSessionUser(token: unknown): Promise<UserDocument | null> {
   const claims = await readToken("session", token);
   if (!claims || !mongoose.isValidObjectId(claims.sub)) return null;
-  return UserModel.findById(claims.sub);
+  const user = await UserModel.findById(claims.sub);
+  // A token stores its time in whole seconds.
+  const validFrom = Math.floor((user?.sessionsValidFrom?.getTime() ?? 0) / 1000);
+  return Number(claims.iat) >= validFrom ? user : null;
 }

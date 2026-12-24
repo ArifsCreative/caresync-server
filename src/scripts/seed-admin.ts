@@ -5,7 +5,10 @@ import { emailSchema, passwordSchema } from "../modules/auth/auth.schema.js";
 import { UserModel } from "../modules/users/user.model.js";
 import { hashPassword } from "../utils/password.js";
 
-/** Creates the admin account, or resets its password, role and status. Safe to run again. */
+/**
+ * Creates the admin account, or resets its password, role and status. Safe to run again.
+ * Whoever used this email before loses access: a linked Google account is removed and open logins end.
+ */
 async function seedAdmin() {
   const settings = z.object({ ADMIN_EMAIL: emailSchema, ADMIN_PASSWORD: passwordSchema }).safeParse(process.env);
   if (!settings.success) {
@@ -23,7 +26,17 @@ async function seedAdmin() {
   await UserModel.updateMany({ owner: true }, { owner: false });
   await UserModel.updateOne(
     { email },
-    { name: "CareSync Admin", owner: true, role: "admin", status: "active", passwordHash: await hashPassword(password) },
+    {
+      $set: {
+        name: "CareSync Admin",
+        owner: true,
+        role: "admin",
+        status: "active",
+        passwordHash: await hashPassword(password),
+        sessionsValidFrom: new Date(),
+      },
+      $unset: { googleId: 1 },
+    },
     { upsert: true, runValidators: true },
   );
   console.log(`Admin account ready: ${email}`);

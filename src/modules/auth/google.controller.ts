@@ -60,8 +60,10 @@ export const finishGoogleLogin: RequestHandler = async (req, res) => {
   });
   if (!profile) return backToLogin(res, "failed");
 
-  const user = await UserModel.findOne({ googleId: profile.googleId });
+  const user = await UserModel.findOne({ googleId: profile.googleId }).select("+passwordHash");
   if (user) {
+    // The email of an admin account may be a demo address that somebody else owns at Google.
+    if (user.role === "admin" && user.passwordHash) return backToLogin(res, "email-taken");
     if (user.status !== "active") return backToLogin(res, "suspended");
     await startSession(res, user.id);
     return res.redirect(303, env.CLIENT_ORIGIN + attempt.data.next);

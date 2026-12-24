@@ -19,6 +19,8 @@ export interface User {
   savedDoctors?: mongoose.Types.ObjectId[];
   /** The admin made by the seed script. No other admin can suspend this account or change its role. */
   owner?: boolean;
+  /** Logins from before this moment no longer count. */
+  sessionsValidFrom?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -38,6 +40,7 @@ const userSchema = new mongoose.Schema<User>(
     // Only the saved-doctors part needs this, so other queries leave it out.
     savedDoctors: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Doctor" }], default: undefined, select: false },
     owner: { type: Boolean },
+    sessionsValidFrom: { type: Date },
   },
   { timestamps: true },
 );

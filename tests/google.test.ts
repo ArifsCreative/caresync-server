@@ -3,6 +3,7 @@ import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import app from "../src/app.js";
 import { safePath } from "../src/modules/auth/google.controller.js";
+import { signToken } from "../src/modules/auth/auth.tokens.js";
 import { UserModel } from "../src/modules/users/user.model.js";
 import { describeWithDatabase } from "./helpers.js";
 
@@ -79,6 +80,22 @@ describeWithDatabase("Google login", () => {
     const res = await loginWithGoogle({ sub: "g2", email: "taken@example.com" });
     expect(res.headers.location).toContain("/login?google=email-taken");
     expect(pickCookie(res, "caresync_session")).toBe("");
+  });
+
+  it("keeps Google out of an admin account that has a password", async () => {
+    await UserModel.create({ name: "A", email: "a@example.com", role: "admin", googleId: "g5", passwordHash: "x" });
+    const res = await loginWithGoogle({ sub: "g5", email: "a@example.com" });
+    expect(res.headers.location).toContain("/login?google=email-taken");
+    expect(pickCookie(res, "caresync_session")).toBe("");
+  });
+
+  it("ends logins from before the admin account was reset", async () => {
+    const user = await UserModel.create({ name: "B", email: "b@example.com", role: "admin" });
+    const cookie = `caresync_session=${await signToken("session", { sub: user.id }, 600)}`;
+    const visit = async () => (await request(app).get("/api/admin/overview").set("Cookie", cookie)).status;
+    expect(await visit()).toBe(200);
+    await UserModel.updateOne({ _id: user._id }, { sessionsValidFrom: new Date(Date.now() + 5000) });
+    expect(await visit()).toBe(401);
   });
 
   it("refuses a suspended account", async () => {
