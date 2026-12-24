@@ -1,6 +1,10 @@
-import type mongoose from "mongoose";
+import mongoose from "mongoose";
+import { AppError } from "../../utils/app-error.js";
+import { AppointmentModel } from "../appointments/appointment.model.js";
 import { DoctorModel } from "../doctors/doctor.model.js";
+import type { UserDocument } from "../users/user.model.js";
 import { ReviewModel, type Review } from "./review.model.js";
+import type { ReviewInput } from "./review.schema.js";
 
 function toPublicReview(review: Review & { _id: mongoose.Types.ObjectId }) {
   return {
@@ -39,4 +43,39 @@ export async function listFeaturedReviews(count = 6) {
     if (featured.length === count) break;
   }
   return featured;
+}
+
+/** Works out the doctor's score again from every review, so it can never drift away from them. */
+export async function refreshRating(doctor: mongoose.Types.ObjectId): Promise<void> {
+  const [score] = await ReviewModel.aggregate<{ average: number; count: number }>([
+    { $match: { doctor } },
+    { $group: { _id: null, average: { $avg: "$rating" }, count: { $sum: 1 } } },
+  ]);
+  await DoctorModel.updateOne(
+    { _id: doctor },
+    { rating: Math.round((score?.average ?? 0) * 10) / 10, reviewCount: score?.count ?? 0 },
+  );
+}
+
+/** Only a patient whose visit is completed can review it, and only once. */
+export async function addReview(patient: UserDocument, appointmentId: string, input: ReviewInput): Promise<void> {
+  const appointment = await AppointmentModel.findOne({ _id: appointmentId, patient: patient._id })
+    .select("doctor status")
+    .lean();
+  if (!appointment) throw new AppError(404, "We could not find this visit.");
+  if (appointment.status !== "completed") throw new AppError(409, "You can review a visit after it is completed.");
+
+  await ReviewModel.init(); // the index that refuses a second review must exist first
+  try {
+    await ReviewModel.create({
+      ...input,
+      doctor: appointment.doctor,
+      appointment: appointment._id,
+      patientName: patient.name,
+    });
+  } catch (error) {
+    const isDuplicate = error instanceof mongoose.mongo.MongoServerError && error.code === 11000;
+    throw isDuplicate ? new AppError(409, "You have already reviewed this visit.") : error;
+  }
+  await refreshRating(appointment.doctor);
 }

@@ -4,6 +4,7 @@ import { ClinicModel } from "../modules/clinics/clinic.model.js";
 import { DepartmentModel } from "../modules/departments/department.model.js";
 import { DoctorModel } from "../modules/doctors/doctor.model.js";
 import { ReviewModel } from "../modules/reviews/review.model.js";
+import { refreshRating } from "../modules/reviews/review.service.js";
 import { listTicks, SlotModel } from "../modules/slots/slot.model.js";
 import { UserModel } from "../modules/users/user.model.js";
 import { addDays, dhakaDate, fromDhaka } from "../utils/dhaka-time.js";
@@ -57,7 +58,6 @@ async function seedDoctor(demo: DemoDoctor, index: number, department: Id, clini
   );
 
   const sessions: Schedule["sessions"] = schedules[demo.schedule].sessions;
-  const ratings = demo.reviews.map(([, rating]) => rating);
   const doctor = await DoctorModel.findOneAndUpdate(
     { user: user._id },
     {
@@ -75,8 +75,6 @@ async function seedDoctor(demo: DemoDoctor, index: number, department: Id, clini
         conditions: demo.conditions,
         modes: [...new Set(sessions.map(({ mode }) => mode))],
         fee: demo.fee,
-        rating: Math.round((ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length) * 10) / 10,
-        reviewCount: ratings.length,
       },
       $setOnInsert: { status: "approved", verified: true },
     },
@@ -160,6 +158,8 @@ async function seedDemo() {
       },
     })),
   );
+  // Real patients may have written reviews too, so the scores are counted from what is saved.
+  await Promise.all([...new Set(reviews.map(({ doctor }) => doctor))].map(refreshRating));
   const { upsertedCount } = await SlotModel.bulkWrite(
     slots.map(({ doctorName, clinic, ticks, ...slot }) => ({
       updateOne: {

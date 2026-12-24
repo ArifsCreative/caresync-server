@@ -1,13 +1,10 @@
 import mongoose from "mongoose";
 import { consumeRateLimit } from "../../middleware/rate-limit.js";
 import { AppError } from "../../utils/app-error.js";
-import { dhakaDate, dhakaTime } from "../../utils/dhaka-time.js";
-import type { Clinic } from "../clinics/clinic.model.js";
 import { DoctorModel } from "../doctors/doctor.model.js";
-import { type Payment, PaymentModel } from "../payments/payment.model.js";
 import { assertPaymentsReady } from "../payments/sslcommerz.js";
 import { freeFilter, type Slot, SlotModel } from "../slots/slot.model.js";
-import { type Appointment, AppointmentModel } from "./appointment.model.js";
+import { AppointmentModel } from "./appointment.model.js";
 import type { BookingInput } from "./appointment.schema.js";
 
 /** How long a slot is kept while the patient pays. */
@@ -50,7 +47,7 @@ async function holdSlot(slot: Id, agreed: AgreedVisit, appointment: Id, heldUnti
   return true;
 }
 
-async function releaseSlot(slot: Id, appointment: Id) {
+export async function releaseSlot(slot: Id, appointment: Id) {
   await SlotModel.updateOne(
     { _id: slot, appointment, status: "held" },
     { $set: { status: "open" }, $unset: { heldUntil: 1, appointment: 1 } },
@@ -138,7 +135,7 @@ export async function confirmPaidAppointment(appointmentId: Id, payment: Id): Pr
   const appointment = await AppointmentModel.findById(appointmentId).lean();
   if (!appointment) return "cancelled";
   if (appointment.payment) return appointment.payment.equals(payment) ? "confirmed" : "paid-twice";
-  if (appointment.status !== "pending") return "slot-taken";
+  if (appointment.status !== "pending") return appointment.cancelledBy ? "cancelled" : "slot-taken";
 
   // A hold that ran out still counts while nobody else has taken the slot.
   const { matchedCount } = await SlotModel.updateOne(
@@ -155,40 +152,12 @@ export async function confirmPaidAppointment(appointmentId: Id, payment: Id): Pr
     { status: "confirmed", paymentStatus: "paid", payment },
   );
   const saved = await AppointmentModel.findById(appointmentId).select("payment").lean();
-  return saved?.payment?.equals(payment) ? "confirmed" : "paid-twice";
-}
+  if (saved?.payment) return saved.payment.equals(payment) ? "confirmed" : "paid-twice";
 
-export async function getOwnAppointment(patient: Id, appointmentId: string) {
-  const [appointment, payment] = await Promise.all([
-    AppointmentModel.findOne({ _id: appointmentId, patient })
-      .populate<{ clinic: Clinic }>("clinic")
-      .populate<{ doctor: { slug: string } }>("doctor", "slug")
-      .lean<(Omit<Appointment, "clinic" | "doctor"> & { _id: Id; clinic: Clinic; doctor: { slug: string } }) | null>(),
-    PaymentModel.findOne({ appointment: appointmentId, patient })
-      // A finished payment matters more than a later attempt that was abandoned.
-      .sort({ paidAt: -1, createdAt: -1 })
-      .lean<(Payment & { _id: Id }) | null>(),
-  ]);
-  if (!appointment) throw new AppError(404, "We could not find this booking.");
-
-  return {
-    id: String(appointment._id),
-    doctor: { name: appointment.doctorName, slug: appointment.doctor.slug },
-    clinic: { name: appointment.clinic.name, address: appointment.clinic.address },
-    date: dhakaDate(appointment.startsAt),
-    start: dhakaTime(appointment.startsAt),
-    end: dhakaTime(appointment.endsAt),
-    mode: appointment.mode,
-    fee: appointment.fee,
-    symptoms: appointment.symptoms,
-    status: appointment.status,
-    paymentStatus: appointment.paymentStatus,
-    payment: payment && {
-      transactionId: payment.transactionId,
-      status: payment.status,
-      amount: payment.amount,
-      method: payment.method ?? null,
-      paidAt: payment.paidAt ?? null,
-    },
-  };
+  // The patient cancelled at this very moment, so the slot goes back.
+  await SlotModel.updateOne(
+    { _id: appointment.slot, appointment: appointmentId },
+    { $set: { status: "open" }, $unset: { appointment: 1 } },
+  );
+  return "cancelled";
 }

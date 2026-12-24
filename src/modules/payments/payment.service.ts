@@ -88,3 +88,21 @@ export async function recheckPayments(patient: Id, appointmentId: string): Promi
     .lean<StoredPayment[]>();
   for (const payment of payments) await settle(payment);
 }
+
+/** Every payment this patient tried, newest first. */
+export async function listOwnPayments(patient: Id) {
+  const payments = await PaymentModel.find({ patient })
+    .sort({ createdAt: -1 })
+    .limit(100)
+    .populate<{ doctor: { name: string } | null }>("doctor", "name")
+    .lean();
+  return payments.map((payment) => ({
+    transactionId: payment.transactionId,
+    appointmentId: String(payment.appointment),
+    doctor: payment.doctor?.name ?? "CareSync doctor",
+    amount: payment.amount,
+    status: payment.status,
+    method: payment.method ?? null,
+    date: payment.paidAt ?? payment.createdAt,
+  }));
+}
