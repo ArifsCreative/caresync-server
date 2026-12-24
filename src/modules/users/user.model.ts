@@ -15,6 +15,8 @@ export interface User {
   phone?: string;
   /** What the person wants their doctors to know. A listed doctor's public text is in the Doctor profile instead. */
   bio?: string;
+  /** Doctors a patient bookmarked, oldest first. */
+  savedDoctors?: mongoose.Types.ObjectId[];
   /** The admin made by the seed script. No other admin can suspend this account or change its role. */
   owner?: boolean;
   createdAt: Date;
@@ -33,6 +35,8 @@ const userSchema = new mongoose.Schema<User>(
     avatarUrl: { type: String },
     phone: { type: String },
     bio: { type: String, trim: true, maxlength: 600 },
+    // Only the saved-doctors part needs this, so other queries leave it out.
+    savedDoctors: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Doctor" }], default: undefined, select: false },
     owner: { type: Boolean },
   },
   { timestamps: true },

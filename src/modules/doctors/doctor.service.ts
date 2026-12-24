@@ -125,6 +125,21 @@ export async function searchDoctors(search: DoctorSearch) {
   };
 }
 
+/** Cards for these doctors, in the same order. Leaves out anyone who is not public any more. */
+export async function getDoctorCards(ids: mongoose.Types.ObjectId[]) {
+  const doctors = await DoctorModel.find({ _id: mongoose.trusted({ $in: ids }), status: "approved" })
+    .populate("department clinic")
+    .lean<ListedDoctor[]>();
+  const [byId, days] = [
+    new Map(doctors.map((doctor) => [String(doctor._id), doctor])),
+    await getComingDays(doctors.map(({ _id }) => _id)),
+  ];
+  return ids.flatMap((id) => {
+    const doctor = byId.get(String(id));
+    return doctor ? [toCard(doctor, days.get(String(id)) ?? [])] : [];
+  });
+}
+
 export async function getDoctor(slug: string) {
   const doctor = await DoctorModel.findOne({ slug, status: "approved" })
     .populate("department clinic")
