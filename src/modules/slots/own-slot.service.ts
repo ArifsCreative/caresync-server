@@ -59,6 +59,12 @@ export async function listOwnSlots(user: Id, from = dhakaDate(new Date())) {
   }));
 }
 
+/** The visit types on the doctor's page follow the slots ahead. With none left, the last known types stay. */
+async function refreshModes(doctor: Id): Promise<void> {
+  const modes = await SlotModel.distinct("mode", { doctor, startsAt: mongoose.trusted({ $gt: new Date() }) });
+  if (modes.length > 0) await DoctorModel.updateOne({ _id: doctor }, { modes });
+}
+
 /** Adds one slot, or a row of equal visits. Either all of them are saved or none. */
 export async function createSlots(user: Id, input: CreateSlotsInput): Promise<number> {
   const doctor = await findOwnDoctor(user);
@@ -92,7 +98,7 @@ export async function createSlots(user: Id, input: CreateSlotsInput): Promise<nu
     await SlotModel.deleteMany({ _id: mongoose.trusted({ $in: slots.map(({ _id }) => _id) }), status: "open" });
     throw isDuplicate(error) ? new AppError(409, OVERLAP) : error;
   }
-  await DoctorModel.updateOne({ _id: doctor._id }, { $addToSet: { modes: input.mode } });
+  await refreshModes(doctor._id);
   return slots.length;
 }
 
@@ -118,7 +124,7 @@ export async function editSlot(user: Id, slotId: string, input: EditSlotInput): 
   } catch (error) {
     throw isDuplicate(error) ? new AppError(409, OVERLAP) : error;
   }
-  await DoctorModel.updateOne({ _id: doctor._id }, { $addToSet: { modes: input.mode } });
+  await refreshModes(doctor._id);
 }
 
 export async function removeSlot(user: Id, slotId: string): Promise<void> {
@@ -126,6 +132,7 @@ export async function removeSlot(user: Id, slotId: string): Promise<void> {
   const _id = toSlotId(slotId);
   const { deletedCount } = await SlotModel.deleteOne({ _id, doctor: doctor._id, ...freeFilter() });
   if (deletedCount === 0) await explainMissing(doctor._id, _id);
+  await refreshModes(doctor._id);
 }
 
 async function explainMissing(doctor: Id, _id: Id): Promise<never> {

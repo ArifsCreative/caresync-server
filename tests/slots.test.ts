@@ -241,4 +241,14 @@ describeWithDatabase("doctor applications and slots", () => {
     expect((await call("delete", `/slots/${before[1]!.id}`, cookies.karim)).status).toBe(200);
     expect(await mySlots()).toHaveLength(before.length - 1);
   });
+
+  it("keeps the visit types in step with the slots", async () => {
+    const modes = async () => (await request(app).get("/api/doctors/dr-karim-ali")).body.data.doctor.modes.sort();
+    expect(await modes()).toEqual(["online"]);
+    const visit = slot({ date: day(6), mode: "in-person" });
+    expect((await call("post", "/slots", cookies.karim).send(visit)).status).toBe(201);
+    expect(await modes()).toEqual(["in-person", "online"]);
+    expect((await call("delete", `/slots/${(await mySlots()).at(-1)!.id}`, cookies.karim)).status).toBe(200);
+    expect(await modes()).toEqual(["online"]);
+  });
 });
