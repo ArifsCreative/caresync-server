@@ -12,7 +12,7 @@ REST API for CareSync, a telehealth and specialist booking platform. Built with 
 | --- | --- | --- |
 | Patient | `patient@caresync.com` | `Patient@1234` |
 | Doctor (operator) | `doctor@caresync.com` | `Doctor@1234` |
-| Admin | `caresyncadmin@gmail.com` | Supplied with the submission |
+| Admin | `caresyncadmin@gmail.com` | `CAdmin@1212` |
 
 `npm run seed:demo` creates the first two and resets their passwords.
 
